@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Málaga · Remitos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ══ HEADER ══════════════════════════════════════════ -->
+  <header class="site-header">
+    <div class="header-brand">
+      <img src="LOGO%20.jpeg" alt="Málaga Distribuidora" class="header-logo">
+    </div>
+
+    <div class="header-imports">
+      <div class="import-group">
+        <label class="btn btn-outline" for="productsFile">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1v8M3 6l3.5 3.5L10 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M1 10.5h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          Importar Productos
+        </label>
+        <input type="file" id="productsFile" accept=".xlsx,.xls" hidden>
+        <div class="import-status">
+          <span class="status-dot" id="productsDot"></span>
+          <span id="productsStatus">Sin catálogo</span>
+        </div>
+      </div>
+
+      <div class="import-divider"></div>
+
+      <div class="import-group">
+        <label class="btn btn-outline-gold" for="combosFile">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1v8M3 6l3.5 3.5L10 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M1 10.5h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          Importar Combos
+        </label>
+        <input type="file" id="combosFile" accept=".xlsx,.xls" hidden>
+        <div class="import-status">
+          <span class="status-dot" id="combosDot"></span>
+          <span id="combosStatus">Sin combos</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══ LAYOUT ══════════════════════════════════════════ -->
+  <div class="layout">
+
+    <!-- ── Sidebar ───────────────────────────────────── -->
+    <aside class="sidebar">
+
+      <!-- Datos del remito -->
+      <div class="card">
+        <h2 class="card-title">Datos del Remito</h2>
+        <div class="form-group">
+          <label class="label" for="clientName">Cliente</label>
+          <div class="search-container">
+            <input class="input" type="text" id="clientName"
+              placeholder="Nombre del cliente" autocomplete="off">
+            <div class="search-dropdown" id="clientDropdown"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="label" for="clientAddress">Dirección de entrega</label>
+          <input class="input" type="text" id="clientAddress" placeholder="Calle, número, localidad">
+        </div>
+        <div class="form-group">
+          <label class="label" for="deliveryDay">Día de entrega</label>
+          <input class="input" type="text" id="deliveryDay" placeholder="Lunes, Martes...">
+        </div>
+      </div>
+
+      <!-- Agregar Producto -->
+      <div class="card">
+        <h2 class="card-title">
+          <span class="badge badge-prod">PROD</span>
+          Agregar Producto
+        </h2>
+        <div class="form-group">
+          <label class="label">Buscar por nombre o SKU</label>
+          <div class="search-container">
+            <input class="input" type="text" id="productSearch"
+              placeholder="Nombre o código..." autocomplete="off">
+            <div class="search-dropdown" id="productDropdown"></div>
+          </div>
+        </div>
+        <div class="selected-display" id="productSelected">
+          <div class="selected-info">
+            <span class="selected-name" id="productSelectedName"></span>
+            <span class="selected-sku" id="productSelectedSku"></span>
+          </div>
+          <button class="btn-icon" id="clearProductBtn">&#x2715;</button>
+        </div>
+        <div class="add-row">
+          <div class="form-group">
+            <label class="label">Precio $</label>
+            <input class="input" type="number" id="productPrice" placeholder="0,00" min="0" step="0.01">
+          </div>
+          <div class="form-group">
+            <label class="label">Cantidad</label>
+            <input class="input" type="number" id="productQty" placeholder="1" min="1" step="1" value="1">
+          </div>
+        </div>
+        <button class="btn btn-primary w-full" id="addProductBtn">+ Agregar producto</button>
+      </div>
+
+      <!-- Agregar Combo -->
+      <div class="card card-combo">
+        <h2 class="card-title">
+          <span class="badge badge-combo">COMBO</span>
+          Agregar Combo
+        </h2>
+        <div class="form-group">
+          <label class="label">Buscar combo</label>
+          <div class="search-container">
+            <input class="input" type="text" id="comboSearch"
+              placeholder="Nombre del combo..." autocomplete="off">
+            <div class="search-dropdown" id="comboDropdown"></div>
+          </div>
+        </div>
+        <div class="selected-display" id="comboSelected">
+          <div class="selected-info">
+            <span class="selected-name" id="comboSelectedName"></span>
+            <span class="selected-price" id="comboSelectedPrice"></span>
+          </div>
+          <button class="btn-icon" id="clearComboBtn">&#x2715;</button>
+        </div>
+        <div class="combo-price-row" id="comboPriceRow">
+          <span class="combo-price-label">Precio fijo:</span>
+          <span class="combo-price-value" id="comboPriceDisplay">—</span>
+        </div>
+        <div class="form-group">
+          <label class="label">Cantidad</label>
+          <input class="input" type="number" id="comboQty" placeholder="1" min="1" step="1" value="1">
+        </div>
+        <button class="btn btn-gold w-full" id="addComboBtn">+ Agregar combo</button>
+      </div>
+
+    </aside>
+
+    <!-- ── Main ──────────────────────────────────────── -->
+    <main class="main-content">
+
+      <!-- Remito en curso -->
+      <div class="card remito-panel">
+        <div class="remito-panel-header">
+          <div>
+            <h2 class="card-title" style="margin-bottom:4px;border-bottom:none;padding-bottom:0">
+              Remito en Curso
+            </h2>
+            <p class="remito-next" id="nextRemitoNum">Próximo: #0001</p>
+          </div>
+          <div class="remito-actions">
+            <button class="btn btn-ghost" id="clearRemitoBtn">Limpiar</button>
+            <button class="btn btn-primary" id="generatePdfBtn">&#8595; Generar PDF</button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="remito-table">
+            <thead>
+              <tr>
+                <th>Tipo</th>
+                <th>Descripción</th>
+                <th class="th-right">Precio unit.</th>
+                <th class="th-center">Cant.</th>
+                <th class="th-right">Subtotal</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="remitoBody"></tbody>
+          </table>
+        </div>
+
+        <div class="remito-footer">
+          <div class="alias-info">
+            <span class="alias-label">Forma de pago</span>
+            <select class="payment-select" id="paymentMethod">
+              <option value="efectivo">Efectivo</option>
+              <option value="transferencia" selected>Transferencia</option>
+              <option value="cheque">Cheque diferido</option>
+            </select>
+            <span class="alias-value" id="aliasDisplay">Malaga.distri</span>
+          </div>
+          <div class="total-section">
+            <span class="total-label">TOTAL</span>
+            <span class="total-amount" id="totalAmount">$ 0,00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Historial -->
+      <div class="card">
+        <div class="history-header">
+          <h2 class="card-title" style="margin-bottom:0;border-bottom:none;padding-bottom:0">
+            Historial de Remitos
+          </h2>
+          <span class="history-count" id="historyCount">0 remitos</span>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ══ MODAL IMPORTACIÓN ════════════════════════════════ -->
+  <div class="modal-overlay" id="importModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Importar datos</h3>
+        <button class="btn-icon" id="closeModalBtn">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="label">Hoja del archivo</label>
+          <select class="input select" id="modalSheetSelect"></select>
+        </div>
+        <div class="form-group">
+          <label class="label">Columna — Nombre del producto</label>
+          <select class="input select" id="modalNameCol"></select>
+        </div>
+        <!-- Solo para productos -->
+        <div class="form-group" id="skuColRow">
+          <label class="label">Columna — SKU / Código <span class="label-optional">(opcional)</span></label>
+          <select class="input select" id="modalSkuCol"></select>
+        </div>
+        <!-- Solo para combos -->
+        <div class="form-group" id="priceColRow" style="display:none">
+          <label class="label">Columna — Precio del combo</label>
+          <select class="input select" id="modalPriceCol"></select>
+        </div>
+        <div class="preview-label">Vista previa</div>
+        <div class="preview-list" id="modalPreview">
+          <div class="preview-empty">Seleccioná las columnas para previsualizar</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="cancelModalBtn">Cancelar</button>
+        <button class="btn btn-primary" id="confirmModalBtn">Cargar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
