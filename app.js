@@ -733,12 +733,67 @@ function updateNextNum() {
   }
 
   const btn = document.getElementById('generatePdfBtn');
-  btn.textContent = editingRemito ? '✎  Guardar cambios' : '↓ Generar PDF';
+  btn.textContent = editingRemito ? '✎  Guardar cambios' : '💬 Enviar por WhatsApp';
 }
 
 // ══════════════════════════════════════════════════════════
-//  GENERACIÓN DE PDF
+//  REGISTRO EN GOOGLE SHEETS
 // ══════════════════════════════════════════════════════════
+
+async function registrarEnSheets(remito) {
+  try {
+    const res = await fetch('http://localhost:3000/api/registrar-remito', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(remito),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      showToast(`Sheets: ${data.rows} fila${data.rows !== 1 ? 's' : ''} registrada${data.rows !== 1 ? 's' : ''}`);
+    } else {
+      showToast('Sheets: ' + data.error, 'error');
+    }
+  } catch (_) {
+    showToast('Sheets: servidor local no disponible', 'error');
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  ENVÍO POR WHATSAPP
+// ══════════════════════════════════════════════════════════
+
+function buildWhatsappText({ number, date, clientName, clientAddress, deliveryDay, items, total, payment }) {
+  const fechaStr = date.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const lines = [];
+
+  lines.push(`*REMITO N° ${number} — MÁLAGA*`);
+  lines.push(`📅 ${fechaStr}`);
+  lines.push('');
+  lines.push(`👤 *Cliente:* ${clientName}`);
+  if (clientAddress) lines.push(`📍 *Dirección:* ${clientAddress}`);
+  if (deliveryDay)   lines.push(`🚚 *Día de entrega:* ${deliveryDay}`);
+  lines.push('');
+  lines.push('*Detalle del pedido:*');
+
+  items.forEach(item => {
+    const sub = item.price * item.qty;
+    lines.push(`• ${item.name}  x${item.qty} — ${fmt(sub)}`);
+  });
+
+  lines.push('');
+  lines.push(`💰 *TOTAL: ${fmt(total)}*`);
+  lines.push('');
+
+  if (payment === 'transferencia') {
+    lines.push('💳 Transferencia · Alias: *Malaga.distri*');
+  } else if (payment === 'efectivo') {
+    lines.push('💵 Pago en efectivo');
+  } else if (payment === 'cheque') {
+    lines.push('🏦 Cheque diferido');
+  }
+
+  return lines.join('\n');
+}
 
 async function generatePDF() {
   const clientName    = document.getElementById('clientName').value.trim();
@@ -748,7 +803,6 @@ async function generatePDF() {
   if (!clientName)         { showToast('Ingresá el nombre del cliente', 'error'); return; }
   if (!remitoItems.length) { showToast('Agregá al menos un ítem',       'error'); return; }
 
-  // Si estamos editando un remito guardado, reutilizar su número
   let number;
   if (editingRemito) {
     number = editingRemito.number;
@@ -758,20 +812,13 @@ async function generatePDF() {
     number = padNum(remitoCounter);
   }
 
-  const now         = new Date();
-  const logoData    = await loadLogo();
-  const items       = [...remitoItems];
-  const total       = items.reduce((s, i) => s + i.price * i.qty, 0);
-  const payment     = document.getElementById('paymentMethod').value;
+  const now     = new Date();
+  const items   = [...remitoItems];
+  const total   = items.reduce((s, i) => s + i.price * i.qty, 0);
+  const payment = document.getElementById('paymentMethod').value;
 
-  // Guardar cliente en historial
   saveClient(clientName, clientAddress, deliveryDay);
 
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  buildPDF(doc, { number, date: now, clientName, clientAddress, deliveryDay, items, logoData, payment });
-
-  // Guardar / actualizar en historial
   const remitoData = { number, date: now.toISOString(), clientName, clientAddress, deliveryDay, items, total, payment };
   if (editingRemito) {
     const idx = remitos.findIndex(x => x.number === number);
@@ -784,14 +831,16 @@ async function generatePDF() {
   }
   localStorage.setItem('malaga_remitos', JSON.stringify(remitos));
 
+  registrarEnSheets({ number, date: now.toISOString(), clientName, clientAddress, deliveryDay, items });
+
   editingRemito = null;
   editIdx       = null;
   renderHistory();
   updateNextNum();
 
-  doc.save(`Remito_${number}_${clientName.replace(/\s+/g, '_')}.pdf`);
+  const msg = buildWhatsappText({ number, date: now, clientName, clientAddress, deliveryDay, items, total, payment });
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
 
-  // Limpiar formulario
   remitoItems = [];
   ['clientName', 'clientAddress', 'deliveryDay'].forEach(id => {
     document.getElementById(id).value = '';
