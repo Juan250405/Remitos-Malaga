@@ -6,23 +6,30 @@ const { google } = require('googleapis');
 const path       = require('path');
 const fs         = require('fs');
 
-const PORT     = 3000;
+const PORT     = process.env.PORT || 3000;
 const SHEET_ID = '1ZZbcYNviSUX8rbyBEVlbBRbDZf9-VbMNiZmELWas1lQ';
 
 // Colores
-const COLOR_SEPARADOR = { red: 1,     green: 0.851, blue: 0.400 }; // #FFD966 dorado
-const COLOR_AMARILLO  = { red: 1, green: 1, blue: 0.0 }; // amarillo planilla
-const COLOR_BLANCO    = { red: 1,     green: 1,     blue: 1     }; // blanco puro
+const COLOR_SEPARADOR = { red: 1, green: 0.851, blue: 0.400 }; // #FFD966 dorado
+const COLOR_AMARILLO  = { red: 1, green: 1,     blue: 0.0   }; // amarillo puro
+const COLOR_BLANCO    = { red: 1, green: 1,     blue: 1     }; // blanco puro
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname)));
 
-// ── Autenticación ─────────────────────────────────────────
-const credentials = JSON.parse(
-  fs.readFileSync(path.join(__dirname, 'credentials.json'), 'utf8')
-);
+// ── Autenticación: variable de entorno o archivo local ────
+let credentials;
+if (process.env.GOOGLE_CREDENTIALS) {
+  // En Railway: lee desde variable de entorno
+  credentials = JSON.parse(process.env.GOOGLE_CREDENTIALS);
+} else {
+  // En local: lee desde archivo
+  credentials = JSON.parse(
+    fs.readFileSync(path.join(__dirname, 'credentials.json'), 'utf8')
+  );
+}
 
 const auth = new google.auth.GoogleAuth({
   credentials,
@@ -110,13 +117,13 @@ app.post('/api/registrar-remito', async (req, res) => {
 
     // Filas de productos
     const rows = items.map((item, i) => [
-      i === 0 ? number     : '',   // A: cod
-      i === 0 ? fecha      : '',   // B: fecha
-      i === 0 ? clientName : '',   // C: cliente
-      item.name,                    // D: producto
-      item.price,                   // E: precio unit ← amarillo
-      item.qty,                     // F: cantidad    ← amarillo
-      parseFloat((item.price * item.qty).toFixed(2)), // G: total
+      i === 0 ? number     : '',
+      i === 0 ? fecha      : '',
+      i === 0 ? clientName : '',
+      item.name,
+      item.price,
+      item.qty,
+      parseFloat((item.price * item.qty).toFixed(2)),
     ]);
 
     // Fila separadora
@@ -138,13 +145,9 @@ app.post('/api/registrar-remito', async (req, res) => {
       spreadsheetId: SHEET_ID,
       requestBody: {
         requests: [
-          // A-D (cols 0-4) → blanco
           colorRequest(sheetId, firstIdx, lastIdx, 0, 4, COLOR_BLANCO),
-          // E-F (cols 4-6) → amarillo
           colorRequest(sheetId, firstIdx, lastIdx, 4, 6, COLOR_AMARILLO),
-          // G (col 6-7) → blanco
           colorRequest(sheetId, firstIdx, lastIdx, 6, 7, COLOR_BLANCO),
-          // Fila separadora completa → dorado
           colorRequest(sheetId, separadorIdx, separadorIdx + 1, 0, 13, COLOR_SEPARADOR),
         ],
       },
